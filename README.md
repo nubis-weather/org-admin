@@ -1,0 +1,70 @@
+# Nubis Weather org admin
+
+The tooling of the `nubis-weather` org admin: repository rulesets, the bootstrap
+of the clusters and the reset of the org to a baseline. It is not part of the
+weather service and no cluster syncs from it. Every script works on the
+`nubis-weather` org only.
+
+## Tools
+
+| Tool | What it does | Status |
+|---|---|---|
+| `scripts/bootstrap.sh` | creates the kind clusters and hands them to Flux | ready |
+| `rulesets` | creates or updates the ruleset on `main` of every repo | planned |
+| `baseline` | records the tags and artifact digests the org is reset to | planned |
+| `reset` | returns the repos and packages to the recorded baseline | planned |
+
+## bootstrap
+
+Run it on the machine that hosts the kind clusters (macOS or Linux), with
+`docker`, `kind`, `kubectl`, `helm`, `flux`, `cosign` (v3) and `jq` in the `PATH`:
+
+```sh
+./scripts/bootstrap.sh                 # all three clusters
+./scripts/bootstrap.sh nubis-dev       # one cluster
+API_ADDRESS=192.0.2.10 ./scripts/bootstrap.sh   # listen on a private address of the host
+```
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `API_ADDRESS` | address the API servers and the Flux MCP ports listen on | `127.0.0.1` |
+| `KUBECONFIG_DIR` | where the kubeconfig `kind-<cluster>.yaml` is written | `$HOME/.kube` |
+| `WAIT_TIMEOUT` | how long to wait for each FluxInstance to be Ready | `10m` |
+
+| Cluster | Environment | API server | Flux MCP server |
+|---|---|---|---|
+| `nubis-dev` | `dev` | `16461` | `http://<address>:16471/mcp` |
+| `nubis-preview` | `preview` | `16462` | `http://<address>:16472/mcp` |
+| `nubis-prod` | `production` | `16463` | `http://<address>:16473/mcp` |
+
+The Flux MCP server has no authentication and acts as cluster admin: set
+`API_ADDRESS` to an address that only trusted machines can reach, never a
+public one.
+
+The Flux MCP port maps node port `30090` of the cluster, where
+[k8s-fleet](https://github.com/nubis-weather/k8s-fleet) runs the MCP server.
+
+The script first verifies the cosign signature of
+`oci://ghcr.io/nubis-weather/k8s-fleet:latest` against the k8s-fleet `push.yaml`
+workflow on `main`, and refuses to go on if it does not match. It pulls the
+verified digest, then for each cluster:
+
+1. creates the single-node kind cluster, unless it exists;
+2. installs the Flux Operator chart as the Helm release `flux-operator` in
+   `flux-system`, with the values of `clusters/<cluster>/flux-system/flux-operator-values.yaml`;
+3. applies `clusters/<cluster>/flux-system/flux-instance.yaml` and waits for
+   the FluxInstance to be Ready;
+4. prints the cluster's kubeconfig, addresses and versions.
+
+From then on Flux owns the cluster: the FluxInstance syncs `clusters/<cluster>`
+from the fleet artifact, Flux Operator adopts and upgrades its own Helm release,
+and the addons and the `nubis` tenant follow. Running the script again on a
+bootstrapped cluster leaves the kind cluster as is and re-applies the same
+release and FluxInstance.
+
+Every package is public: the script runs the registry tools with an empty
+Docker and Helm registry config, never the user's credentials.
+
+## License
+
+This repository is licensed under the [Apache License 2.0](LICENSE).
