@@ -1,7 +1,7 @@
 # Nubis Weather org admin
 
-The tooling of the `nubis-weather` org admin: repository rulesets, the bootstrap
-of the clusters and the reset of the org to a baseline. It is not part of the
+The tooling of the `nubis-weather` org admin: repository rulesets and the
+bootstrap of the clusters; the reset of the org to a baseline is planned. It is not part of the
 weather service and no cluster syncs from it. Every script works on the
 `nubis-weather` org only.
 
@@ -10,14 +10,14 @@ weather service and no cluster syncs from it. Every script works on the
 | Tool | What it does | Status |
 |---|---|---|
 | `scripts/bootstrap.sh` | creates the kind clusters and hands them to Flux | ready |
-| `scripts/rulesets.sh` | creates or updates the ruleset on `main` of every repo | ready |
+| `scripts/rulesets.sh` | creates or updates the rulesets on `main` and the release tags of every repo | ready |
 | `baseline` | records the tags and artifact digests the org is reset to | planned |
 | `reset` | returns the repos and packages to the recorded baseline | planned |
 
 ## bootstrap
 
 Run it on the machine that hosts the kind clusters (macOS or Linux), with
-`docker`, `kind`, `kubectl`, `helm`, `flux`, `cosign` (v3) and `jq` in the `PATH`:
+`docker`, `kind`, `kubectl`, `helm`, `flux`, `cosign` and `jq` in the `PATH`:
 
 ```sh
 ./scripts/bootstrap.sh                 # all three clusters
@@ -61,9 +61,10 @@ then for each cluster:
 
 From then on Flux owns the cluster: the FluxInstance syncs `clusters/<cluster>`
 from the fleet artifact, Flux Operator adopts and upgrades its own Helm release,
-and the addons and the `nubis` tenant follow. Running the script again on a
-bootstrapped cluster leaves the kind cluster as is and re-applies the same
-release and FluxInstance.
+and the infra components and the tenants follow. Running the script again on
+a bootstrapped cluster changes nothing: it finds the kind cluster, and the
+Flux Operator release and the FluxInstance managed by Flux, and leaves them
+to Flux. It still waits for the FluxInstance to be Ready.
 
 Every package is public: the script runs the registry tools with an empty
 Docker and Helm registry config, never the user's credentials.
@@ -78,17 +79,20 @@ Run it locally, with `gh` logged in as an org admin and `jq` in the `PATH`:
 DRY_RUN=1 ./scripts/rulesets.sh        # print the rulesets, change nothing
 ```
 
-It creates the ruleset `protect-main` on the default branch of each repo, or
-updates it when it exists:
+It creates two rulesets on each repo, or updates them when they exist:
 
-- a change to `main` goes through a pull request with one approval, and a new
-  push dismisses earlier approvals;
-- the pull request must pass the repo's validate checks;
-- `main` cannot be force pushed or deleted.
+- `protect-main`, on the default branch: a change to `main` goes through a
+  pull request with one approval, and a new push dismisses earlier approvals;
+  the pull request must pass the repo's validate checks; `main` cannot be
+  force pushed or deleted.
+- `protect-releases`, on the `v*` tags: they cannot be created, moved or
+  deleted. A release tag ships a version, to staging for a service and to
+  production for k8s-apps and k8s-fleet.
 
 The repository admin role bypasses every rule: an org admin can still push to
-`main` directly, force push it and reset it. Members, bots and agents with
-write access go through pull requests.
+`main` directly, force push it and reset it, and cut or reset releases.
+Members, bots and agents with write access go through pull requests and
+cannot release.
 
 The checks of each repo are listed in `required_checks` in the script. The
 script stops before changing anything when a repo has none listed, so a new

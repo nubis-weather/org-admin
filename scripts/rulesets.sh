@@ -2,11 +2,13 @@
 
 # SPDX-License-Identifier: Apache-2.0
 
-# Creates or updates the ruleset protect-main on the default branch of every
-# repo in the nubis-weather org: changes go through a pull request with one
-# approval and the repo's validate checks, and main can be neither force
-# pushed nor deleted. The repository admin role bypasses every rule, so an
-# org admin can still push, force push and reset main.
+# Creates or updates two rulesets on every repo in the nubis-weather org:
+# protect-main on the default branch, where changes go through a pull request
+# with one approval and the repo's validate checks, and main can be neither
+# force pushed nor deleted; and protect-releases on the v* tags, which no one
+# but an admin can create, move or delete. The repository admin role bypasses
+# every rule, so an org admin can still push, force push and reset main, and
+# cut or reset releases.
 #
 # Run it locally with gh logged in as an org admin. Every repo must have its
 # checks listed in required_checks: the script stops before changing anything
@@ -18,7 +20,8 @@
 set -euo pipefail
 
 readonly owner='nubis-weather'
-readonly ruleset_name='protect-main'
+readonly branch_ruleset='protect-main'
+readonly tag_ruleset='protect-releases'
 # The GitHub Actions app, which reports the validate checks.
 readonly actions_app_id='15368'
 # The built-in repository admin role.
@@ -47,11 +50,11 @@ required_checks() {
   esac
 }
 
-# ruleset prints the ruleset of the repo as JSON.
-ruleset() {
+# branch_rules prints the protect-main ruleset of the repo as JSON.
+branch_rules() {
   local checks
   checks="$(required_checks "$1" | jq -R . | jq -s .)"
-  jq -n --arg name "${ruleset_name}" --argjson checks "${checks}" \
+  jq -n --arg name "${branch_ruleset}" --argjson checks "${checks}" \
     --argjson app "${actions_app_id}" --argjson admin "${admin_role_id}" '{
     name: $name,
     target: "branch",
@@ -73,23 +76,34 @@ ruleset() {
     ]}'
 }
 
-# apply creates the ruleset of the repo, or updates it when it exists.
+# tag_rules prints the protect-releases ruleset as JSON.
+tag_rules() {
+  jq -n --arg name "${tag_ruleset}" --argjson admin "${admin_role_id}" '{
+    name: $name,
+    target: "tag",
+    enforcement: "active",
+    conditions: {ref_name: {include: ["refs/tags/v*"], exclude: []}},
+    bypass_actors: [{actor_id: $admin, actor_type: "RepositoryRole", bypass_mode: "always"}],
+    rules: [{type: "creation"}, {type: "update"}, {type: "deletion"}]}'
+}
+
+# apply creates the named ruleset of the repo from the JSON body, or updates
+# it when it exists.
 apply() {
-  local repo="$1" body id
-  body="$(ruleset "${repo}")"
+  local repo="$1" name="$2" body="$3" id
   if [[ "${DRY_RUN:-}" == 1 ]]; then
-    echo "# ${repo}"
+    echo "# ${repo}: ${name}"
     echo "${body}"
     return
   fi
   id="$(gh api "repos/${owner}/${repo}/rulesets" \
-    --jq ".[] | select(.name == \"${ruleset_name}\") | .id")"
+    --jq ".[] | select(.name == \"${name}\") | .id")"
   if [[ -n "${id}" ]]; then
     gh api -X PUT "repos/${owner}/${repo}/rulesets/${id}" --input - <<<"${body}" >/dev/null
-    echo "✔ ${repo}: ${ruleset_name} updated"
+    echo "✔ ${repo}: ${name} updated"
   else
     gh api -X POST "repos/${owner}/${repo}/rulesets" --input - <<<"${body}" >/dev/null
-    echo "✔ ${repo}: ${ruleset_name} created"
+    echo "✔ ${repo}: ${name} created"
   fi
 }
 
@@ -114,7 +128,8 @@ main() {
   [[ ${#missing[@]} -eq 0 ]] || die "no required checks listed for: ${missing[*]}"
 
   for repo in "${repos[@]}"; do
-    apply "${repo}"
+    apply "${repo}" "${branch_ruleset}" "$(branch_rules "${repo}")"
+    apply "${repo}" "${tag_ruleset}" "$(tag_rules)"
   done
 }
 

@@ -9,7 +9,7 @@ permissions: {}
 
 jobs:
   actions:
-    uses: nubis-weather/.github/.github/workflows/validate.yaml@77cace4693b0c3da9ad165e7817816ac19c26bce # v2.0.0
+    uses: nubis-weather/.github/.github/workflows/validate.yaml@45326a0c9565cf41cbff90ed5cbfc15a1665cab8 # v4.0.0
     permissions:
       contents: read
     with:
