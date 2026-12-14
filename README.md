@@ -98,6 +98,29 @@ The checks of each repo are listed in `required_checks` in the script. The
 script stops before changing anything when a repo has none listed, so a new
 repo, or a renamed validate job, starts with a change there.
 
+## GitHub App
+
+The Flux agents authenticate to GitHub as the App
+[`nubis-weather-agent`](https://github.com/apps/nubis-weather-agent), owned
+by the org and installed on all its repositories. One App serves every agent;
+each agent's tool rules decide what it may do.
+
+| Repository permission | Access |
+|---|---|
+| Contents, Pull requests, Issues | write |
+| Checks, Actions, Metadata | read |
+
+It has no webhook, no organization permissions, and no Workflows or
+Administration permission: it cannot change a workflow, a setting or a
+ruleset. It is not an admin, so its pull requests need an approval and the
+validate checks, and it cannot create release tags.
+
+GitHub has no API to create an org's App: an org admin creates it once in the
+browser, from the org's settings or through GitHub's App manifest flow, then
+installs it on all repositories. Its private key is kept outside the org; the
+agents read it from a Secret in Flux's GitHub App format
+(`githubAppID`, `githubAppInstallationOwner`, `githubAppPrivateKey`).
+
 ## License
 
 This repository is licensed under the [Apache License 2.0](LICENSE).
