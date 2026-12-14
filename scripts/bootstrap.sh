@@ -4,7 +4,8 @@
 
 # Bootstraps the Nubis Weather kind clusters: creates each cluster, installs
 # Flux Operator and applies the cluster's FluxInstance from the signed
-# k8s-fleet artifact. From then on Flux syncs the cluster from k8s-fleet.
+# k8s-fleet artifact at the cluster's environment tag. From then on Flux
+# syncs the cluster from k8s-fleet.
 #
 # Environment:
 #   API_ADDRESS     address the API servers and the MCP ports listen on (default 127.0.0.1)
@@ -15,9 +16,8 @@ set -euo pipefail
 
 readonly owner='nubis-weather'
 readonly kind_node_image='kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5'
-readonly all_clusters='nubis-dev nubis-preview nubis-prod'
+readonly all_clusters='nubis-dev nubis-staging nubis-prod'
 readonly fleet_repo="ghcr.io/${owner}/k8s-fleet"
-readonly fleet_tag='latest'
 readonly fleet_issuer='https://token.actions.githubusercontent.com'
 readonly fleet_identity="https://github.com/${owner}/k8s-fleet/.github/workflows/push.yaml@refs/heads/main"
 readonly operator_chart='oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator'
@@ -42,8 +42,19 @@ die() {
 cluster_index() {
   case "$1" in
     nubis-dev) echo 1 ;;
-    nubis-preview) echo 2 ;;
+    nubis-staging) echo 2 ;;
     nubis-prod) echo 3 ;;
+    *) return 1 ;;
+  esac
+}
+
+# cluster_tag prints the environment tag of the fleet artifact that a
+# cluster follows.
+cluster_tag() {
+  case "$1" in
+    nubis-dev) echo dev ;;
+    nubis-staging) echo staging ;;
+    nubis-prod) echo production ;;
     *) return 1 ;;
   esac
 }
@@ -86,13 +97,16 @@ echo '{}' > "${tmp_dir}/config.json"
 export DOCKER_CONFIG="${tmp_dir}"
 export HELM_REGISTRY_CONFIG="${tmp_dir}/config.json"
 
-# fetch_fleet verifies the signature of the fleet artifact and pulls the
-# verified digest into the fleet directory. It stops the script if the
-# signature does not match the k8s-fleet push workflow on main.
-fleet_dir="${tmp_dir}/fleet"
+# fetch_fleet verifies the signature of the fleet artifact at a tag and
+# pulls the verified digest into the fleet directory of that tag. It stops
+# the script if the signature does not match the k8s-fleet push workflow on
+# main.
+fleet_dir=''
 fleet_digest=''
 fetch_fleet() {
-  local verified digests
+  local fleet_tag="$1" verified digests
+  fleet_dir="${tmp_dir}/fleet-${fleet_tag}"
+  [[ ! -d "${fleet_dir}" ]] || return 0
   echo "► verifying ${fleet_repo}:${fleet_tag}"
   if ! verified="$(cosign verify "${fleet_repo}:${fleet_tag}" \
     --certificate-oidc-issuer "${fleet_issuer}" \
@@ -109,6 +123,13 @@ fetch_fleet() {
   echo "► pulling ${fleet_repo}@${fleet_digest}"
   mkdir -p "${fleet_dir}"
   flux pull artifact "oci://${fleet_repo}@${fleet_digest}" --output "${fleet_dir}"
+  echo "${fleet_digest}" > "${fleet_dir}.digest"
+}
+
+# use_fleet selects the fetched fleet directory and digest of a tag.
+use_fleet() {
+  fleet_dir="${tmp_dir}/fleet-$1"
+  fleet_digest="$(<"${fleet_dir}.digest")"
 }
 
 # verify_operator_chart finds the latest Flux Operator chart and verifies its
@@ -219,13 +240,17 @@ print_summary() {
 EOF
 }
 
-fetch_fleet
+# Every tag is verified before any cluster is created.
+for cluster in ${clusters}; do
+  fetch_fleet "$(cluster_tag "${cluster}")"
+done
 verify_operator_chart
 
 mkdir -p "${kubeconfig_dir}"
 for cluster in ${clusters}; do
   n="$(cluster_index "${cluster}")"
   kubeconfig="${kubeconfig_dir}/kind-${cluster}.yaml"
+  use_fleet "$(cluster_tag "${cluster}")"
   create_cluster "${cluster}" "${n}" "${kubeconfig}"
   install_flux "${cluster}" "${kubeconfig}"
   print_summary "${cluster}" "${n}" "${kubeconfig}"

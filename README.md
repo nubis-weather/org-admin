@@ -34,7 +34,7 @@ API_ADDRESS=192.0.2.10 ./scripts/bootstrap.sh   # listen on a private address of
 | Cluster | Environment | API server | Flux MCP server |
 |---|---|---|---|
 | `nubis-dev` | `dev` | `16461` | `http://<address>:16471/mcp` |
-| `nubis-preview` | `preview` | `16462` | `http://<address>:16472/mcp` |
+| `nubis-staging` | `staging` | `16462` | `http://<address>:16472/mcp` |
 | `nubis-prod` | `production` | `16463` | `http://<address>:16473/mcp` |
 
 The Flux MCP server has no authentication and acts as cluster admin: set
@@ -45,9 +45,10 @@ The Flux MCP port maps node port `30090` of the cluster, where
 [k8s-fleet](https://github.com/nubis-weather/k8s-fleet) runs the MCP server.
 
 The script first verifies the cosign signature of
-`oci://ghcr.io/nubis-weather/k8s-fleet:latest` against the k8s-fleet `push.yaml`
-workflow on `main`, and refuses to go on if it does not match. It pulls the
-verified digest, then for each cluster:
+`oci://ghcr.io/nubis-weather/k8s-fleet` at the tag of each cluster's
+environment, `dev`, `staging` or `production`, against the k8s-fleet
+`push.yaml` workflow on `main`, and refuses to go on if one does not match. It
+pulls the verified digests, then for each cluster:
 
 1. creates the single-node kind cluster, unless it exists;
 2. installs the Flux Operator chart as the Helm release `flux-operator` in
