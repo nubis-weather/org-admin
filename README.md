@@ -46,9 +46,11 @@ The Flux MCP port maps node port `30090` of the cluster, where
 
 The script first verifies the cosign signature of
 `oci://ghcr.io/nubis-weather/k8s-fleet` at the tag of each cluster's
-environment, `dev`, `staging` or `production`, against the k8s-fleet
-`push.yaml` workflow on `main`, and refuses to go on if one does not match. It
-pulls the verified digests, then for each cluster:
+environment, `dev`, `staging` or `production`, against the k8s-fleet workflow
+that signs it: `push.yaml` on `main` for `dev` and `staging`, `release.yaml`
+on a `vX.Y.Z` tag for `production`. It refuses to go on if one does not match,
+so `nubis-prod` needs a k8s-fleet release first. It pulls the verified digests,
+then for each cluster:
 
 1. creates the single-node kind cluster, unless it exists;
 2. installs the Flux Operator chart as the Helm release `flux-operator` in

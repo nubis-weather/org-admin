@@ -19,7 +19,7 @@ readonly kind_node_image='kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8c
 readonly all_clusters='nubis-dev nubis-staging nubis-prod'
 readonly fleet_repo="ghcr.io/${owner}/k8s-fleet"
 readonly fleet_issuer='https://token.actions.githubusercontent.com'
-readonly fleet_identity="https://github.com/${owner}/k8s-fleet/.github/workflows/push.yaml@refs/heads/main"
+readonly fleet_workflows="^https://github\.com/${owner}/k8s-fleet/\.github/workflows"
 readonly operator_chart='oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator'
 readonly operator_identity='^https://github\.com/controlplaneio-fluxcd/charts/\.github/workflows/release\.yml@refs/tags/v\d+\.\d+\.\d+$'
 readonly mcp_node_port='30090'
@@ -45,6 +45,16 @@ cluster_index() {
     nubis-staging) echo 2 ;;
     nubis-prod) echo 3 ;;
     *) return 1 ;;
+  esac
+}
+
+# tag_identity prints the certificate identity, a regular expression, of
+# the workflow that signs the fleet artifact at a tag: releases sign
+# production, pushes to main sign every other tag.
+tag_identity() {
+  case "$1" in
+    production) echo "${fleet_workflows}/release\.yaml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+\$" ;;
+    *) echo "${fleet_workflows}/push\.yaml@refs/heads/main\$" ;;
   esac
 }
 
@@ -99,8 +109,8 @@ export HELM_REGISTRY_CONFIG="${tmp_dir}/config.json"
 
 # fetch_fleet verifies the signature of the fleet artifact at a tag and
 # pulls the verified digest into the fleet directory of that tag. It stops
-# the script if the signature does not match the k8s-fleet push workflow on
-# main.
+# the script if the signature does not match the k8s-fleet workflow that
+# signs the tag.
 fleet_dir=''
 fleet_digest=''
 fetch_fleet() {
@@ -110,7 +120,7 @@ fetch_fleet() {
   echo "► verifying ${fleet_repo}:${fleet_tag}"
   if ! verified="$(cosign verify "${fleet_repo}:${fleet_tag}" \
     --certificate-oidc-issuer "${fleet_issuer}" \
-    --certificate-identity "${fleet_identity}" 2>"${tmp_dir}/cosign.log")"; then
+    --certificate-identity-regexp "$(tag_identity "${fleet_tag}")" 2>"${tmp_dir}/cosign.log")"; then
     cat "${tmp_dir}/cosign.log" >&2
     die "signature verification of ${fleet_repo}:${fleet_tag} failed, refusing to bootstrap"
   fi
