@@ -108,12 +108,14 @@ each agent's tool rules decide what it may do.
 | Repository permission | Access |
 |---|---|
 | Contents, Pull requests, Issues | write |
-| Checks, Actions, Metadata | read |
+| Actions | write: dispatch, re-run and cancel workflow runs |
+| Checks, Deployments, Metadata | read |
 
 It has no webhook, no organization permissions, and no Workflows or
 Administration permission: it cannot change a workflow, a setting or a
 ruleset. It is not an admin, so its pull requests need an approval and the
-validate checks, and it cannot create release tags.
+validate checks, and it cannot create release tags. It can dispatch
+`Promote`, which moves only `staging`; production still needs a release tag.
 
 GitHub has no API to create an org's App: an org admin creates it once in the
 browser, from the org's settings or through GitHub's App manifest flow, then
