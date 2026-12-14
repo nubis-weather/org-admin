@@ -10,7 +10,7 @@ weather service and no cluster syncs from it. Every script works on the
 | Tool | What it does | Status |
 |---|---|---|
 | `scripts/bootstrap.sh` | creates the kind clusters and hands them to Flux | ready |
-| `rulesets` | creates or updates the ruleset on `main` of every repo | planned |
+| `scripts/rulesets.sh` | creates or updates the ruleset on `main` of every repo | ready |
 | `baseline` | records the tags and artifact digests the org is reset to | planned |
 | `reset` | returns the repos and packages to the recorded baseline | planned |
 
@@ -67,6 +67,32 @@ release and FluxInstance.
 
 Every package is public: the script runs the registry tools with an empty
 Docker and Helm registry config, never the user's credentials.
+
+## rulesets
+
+Run it locally, with `gh` logged in as an org admin and `jq` in the `PATH`:
+
+```sh
+./scripts/rulesets.sh                  # every repo of the org
+./scripts/rulesets.sh k8s-apps nubis   # some repos
+DRY_RUN=1 ./scripts/rulesets.sh        # print the rulesets, change nothing
+```
+
+It creates the ruleset `protect-main` on the default branch of each repo, or
+updates it when it exists:
+
+- a change to `main` goes through a pull request with one approval, and a new
+  push dismisses earlier approvals;
+- the pull request must pass the repo's validate checks;
+- `main` cannot be force pushed or deleted.
+
+The repository admin role bypasses every rule: an org admin can still push to
+`main` directly, force push it and reset it. Members, bots and agents with
+write access go through pull requests.
+
+The checks of each repo are listed in `required_checks` in the script. The
+script stops before changing anything when a repo has none listed, so a new
+repo, or a renamed validate job, starts with a change there.
 
 ## License
 
