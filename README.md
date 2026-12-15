@@ -11,6 +11,7 @@ weather service and no cluster syncs from it. Every script works on the
 |---|---|---|
 | `scripts/bootstrap.sh` | creates the kind clusters and hands them to Flux | ready |
 | `scripts/rulesets.sh` | creates or updates the rulesets on `main` and the release tags of every repo | ready |
+| `scripts/labels.sh` | creates or updates the cluster labels of every repo | ready |
 | `baseline` | records the tags and artifact digests the org is reset to | planned |
 | `reset` | returns the repos and packages to the recorded baseline | planned |
 
@@ -97,6 +98,22 @@ cannot release.
 The checks of each repo are listed in `required_checks` in the script. The
 script stops before changing anything when a repo has none listed, so a new
 repo, or a renamed validate job, starts with a change there.
+
+## labels
+
+Run it locally, with `gh` logged in as an org admin:
+
+```sh
+./scripts/labels.sh                    # every repo of the org
+./scripts/labels.sh k8s-apps k8s-fleet # some repos
+DRY_RUN=1 ./scripts/labels.sh          # print the labels, change nothing
+```
+
+It creates `cluster/nubis-dev`, `cluster/nubis-staging` and
+`cluster/nubis-prod` on each repo, or updates their color and description
+when they exist. A Flux agent puts its cluster's label on every issue it
+opens, which tells the issues of each cluster's agent apart from each other
+and from people's. Run it again after creating a repo.
 
 ## GitHub App
 
