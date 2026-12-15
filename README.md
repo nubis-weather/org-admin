@@ -12,7 +12,7 @@ weather service and no cluster syncs from it. Every script works on the
 | `scripts/bootstrap.sh` | creates the kind clusters and hands them to Flux | ready |
 | `scripts/rulesets.sh` | creates or updates the rulesets on `main` and the release tags of every repo | ready |
 | `scripts/labels.sh` | creates or updates the cluster labels of every repo | ready |
-| `scripts/interactions.sh` | lets only collaborators open pull requests, and limits issues to them and members | ready |
+| `scripts/interactions.sh` | lets only collaborators open issues and pull requests on every repo | ready |
 | `baseline` | records the tags and artifact digests the org is reset to | planned |
 | `reset` | returns the repos and packages to the recorded baseline | planned |
 
@@ -147,16 +147,13 @@ This repository is licensed under the [Apache License 2.0](LICENSE).
 
 ## interactions
 
-Run it locally, with `gh` logged in as an org owner and a token with the
-`admin:org` scope:
+Run it locally, with `gh` logged in as an org admin:
 
 ```sh
 ./scripts/interactions.sh              # every repo of the org
+./scripts/interactions.sh k8s-apps     # some repos
 DRY_RUN=1 ./scripts/interactions.sh    # print the current settings
 ```
 
-Only collaborators can open pull requests on each repo, a setting that
-lasts. GitHub has no lasting setting for who opens issues: the script also
-limits issues, pull requests and comments on the public repos to
-collaborators and org members for six months, so run it again before the
-limit expires.
+It sets who can open issues and pull requests on each repo to collaborators
+only. Org members with access to a repo are its collaborators.
