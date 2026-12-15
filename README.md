@@ -12,7 +12,7 @@ weather service and no cluster syncs from it. Every script works on the
 | `scripts/bootstrap.sh` | creates the kind clusters and hands them to Flux | ready |
 | `scripts/rulesets.sh` | creates or updates the rulesets on `main` and the release tags of every repo | ready |
 | `scripts/labels.sh` | creates or updates the cluster labels of every repo | ready |
-| `scripts/interactions.sh` | lets only collaborators open issues and pull requests on every repo | ready |
+| `scripts/interactions.sh` | lets only collaborators open issues and pull requests, and turns off the wiki, on every repo | ready |
 | `baseline` | records the tags and artifact digests the org is reset to | planned |
 | `reset` | returns the repos and packages to the recorded baseline | planned |
 
@@ -156,4 +156,4 @@ DRY_RUN=1 ./scripts/interactions.sh    # print the current settings
 ```
 
 It sets who can open issues and pull requests on each repo to collaborators
-only. Org members with access to a repo are its collaborators.
+only, and turns off the wiki. Org members with access to a repo are its collaborators.
