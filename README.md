@@ -11,7 +11,7 @@ weather service and no cluster syncs from it. Every script works on the
 |---|---|---|
 | `scripts/bootstrap.sh` | creates the kind clusters and hands them to Flux | ready |
 | `scripts/rulesets.sh` | creates or updates the rulesets on `main` and the release tags of every repo | ready |
-| `scripts/labels.sh` | creates or updates the cluster labels of every repo | ready |
+| `scripts/labels.sh` | creates or updates the cluster and agent labels of every repo | ready |
 | `scripts/interactions.sh` | lets only collaborators open issues and pull requests, and turns off the wiki, on every repo | ready |
 | `baseline` | records the tags and artifact digests the org is reset to | planned |
 | `reset` | returns the repos and packages to the recorded baseline | planned |
@@ -110,14 +110,14 @@ Run it locally, with `gh` logged in as an org admin:
 DRY_RUN=1 ./scripts/labels.sh          # print the labels, change nothing
 ```
 
-It creates `cluster/nubis-dev`, `cluster/nubis-staging` and
-`cluster/nubis-prod`, and `routine/check-flux`, `routine/upgrade-flux`,
-`routine/report-suspended` and `routine/scan-cves`, on each repo, or updates
-their color and description when they exist. A Flux agent puts its cluster's
-label and its routine's label on every issue and pull request it opens, which
-tells the issues of each cluster's agent apart from each other and from
-people's, and one routine's from another's. Run it again after creating a
-repo or adding a routine.
+It creates `cluster/nubis-dev`, `cluster/nubis-staging`,
+`cluster/nubis-prod` and `agent/flux-admin` on each repo, or updates their
+color and description when they exist, and deletes the labels the script
+lists as removed. A Flux agent puts its cluster's label and its own on every
+issue and pull request it opens, which tells the issues of each cluster's
+agent apart from each other and from people's; the routine that opened an
+item is in its title and in a hidden marker at the end of its body. Run it
+again after creating a repo or adding an agent.
 
 ## GitHub App
 

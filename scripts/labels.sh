@@ -2,13 +2,13 @@
 
 # SPDX-License-Identifier: Apache-2.0
 
-# Creates or updates the cluster and routine labels on every repo in the
+# Creates or updates the cluster and agent labels on every repo in the
 # nubis-weather org: cluster/nubis-dev, cluster/nubis-staging and
-# cluster/nubis-prod, and routine/<routine> for each routine of the cluster
-# admin agents. A Flux agent puts its cluster's label and its routine's label
-# on every issue and pull request it opens, so the issues of each cluster's
-# agent are told apart from each other and from people's, and one routine's
-# from another's.
+# cluster/nubis-prod, and agent/<name> for each Flux agent, and deletes the
+# labels listed as removed. A Flux agent puts its cluster's label and its own
+# on every issue and pull request it opens, so each cluster's agent's issues
+# are told apart from each other's and from people's. The routine that opened
+# an item is in its title and in a marker at the end of its body.
 #
 # Run it locally with gh logged in as an org admin.
 #
@@ -22,10 +22,12 @@ readonly owner='nubis-weather'
 readonly labels='cluster/nubis-dev|0e8a16|Opened by or about the nubis-dev cluster
 cluster/nubis-staging|fbca04|Opened by or about the nubis-staging cluster
 cluster/nubis-prod|d93f0b|Opened by or about the nubis-prod cluster
-routine/check-flux|1d76db|Opened by the check-flux routine of a Flux agent
-routine/upgrade-flux|1d76db|Opened by the upgrade-flux routine of a Flux agent
-routine/report-suspended|1d76db|Opened by the report-suspended routine of a Flux agent
-routine/scan-cves|1d76db|Opened by the scan-cves routine of a Flux agent'
+agent/flux-admin|1d76db|Opened by the flux-admin Flux agent'
+# Labels deleted from every repo, with the label taken off its issues.
+readonly removed='routine/check-flux
+routine/upgrade-flux
+routine/report-suspended
+routine/scan-cves'
 
 usage() {
   echo "usage: $(basename "$0") [-h] [repo...]  (default: every repo of ${owner})"
@@ -53,5 +55,14 @@ for repo in "${repos[@]}"; do
     gh label create "${name}" -R "${owner}/${repo}" --color "${color}" \
       --description "${description}" --force >/dev/null
   done <<<"${labels}"
+  while read -r name; do
+    if [[ "${DRY_RUN:-}" == 1 ]]; then
+      echo "${owner}/${repo}: delete ${name}"
+      continue
+    fi
+    if gh label list -R "${owner}/${repo}" --limit 200 --json name -q '.[].name' | grep -qxF "${name}"; then
+      gh label delete "${name}" -R "${owner}/${repo}" --yes >/dev/null
+    fi
+  done <<<"${removed}"
   [[ "${DRY_RUN:-}" == 1 ]] || echo "✔ ${owner}/${repo}"
 done
