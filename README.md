@@ -116,8 +116,9 @@ color and description when they exist, and deletes the labels the script
 lists as removed. A Flux agent puts its cluster's label and its own on every
 issue and pull request it opens, which tells the issues of each cluster's
 agent apart from each other and from people's; the routine that opened an
-item is in its title and in a hidden marker at the end of its body. Run it
-again after creating a repo or adding an agent.
+item is in a hidden marker at the end of its body. A person who adds both
+labels to an issue hands it to that agent. Run it again after creating a
+repo or adding an agent.
 
 ## GitHub App
 
