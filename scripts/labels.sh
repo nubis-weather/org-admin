@@ -22,7 +22,7 @@ readonly owner='nubis-weather'
 readonly labels='cluster/nubis-dev|0e8a16|For or about the nubis-dev cluster
 cluster/nubis-staging|fbca04|For or about the nubis-staging cluster
 cluster/nubis-prod|d93f0b|For or about the nubis-prod cluster
-agent/flux-admin|1d76db|For the flux-admin Flux agent: opened by it, or a person hands it the work'
+agent/flux-admin|1d76db|For the flux-admin agent: opened by it, or a person hands it the work'
 # Labels deleted from every repo, with the label taken off its issues.
 readonly removed='routine/check-flux
 routine/upgrade-flux
