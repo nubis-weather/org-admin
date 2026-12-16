@@ -60,7 +60,7 @@ for repo in "${repos[@]}"; do
       echo "${owner}/${repo}: delete ${name}"
       continue
     fi
-    if gh label list -R "${owner}/${repo}" --limit 200 --json name -q '.[].name' | grep -qxF "${name}"; then
+    if grep -qxF "${name}" <<<"$(gh label list -R "${owner}/${repo}" --limit 200 --json name -q '.[].name')"; then
       gh label delete "${name}" -R "${owner}/${repo}" --yes >/dev/null
     fi
   done <<<"${removed}"
