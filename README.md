@@ -29,15 +29,15 @@ API_ADDRESS=192.0.2.10 ./scripts/bootstrap.sh   # listen on a private address of
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `API_ADDRESS` | address the API servers and the Flux MCP ports listen on | `127.0.0.1` |
+| `API_ADDRESS` | address the API servers, the Flux MCP and the agent live ports listen on | `127.0.0.1` |
 | `KUBECONFIG_DIR` | where the kubeconfig `kind-<cluster>.yaml` is written | `$HOME/.kube` |
 | `WAIT_TIMEOUT` | how long to wait for each FluxInstance to be Ready | `10m` |
 
-| Cluster | Environment | API server | Flux MCP server |
-|---|---|---|---|
-| `nubis-dev` | `dev` | `16461` | `http://<address>:16471/mcp` |
-| `nubis-staging` | `staging` | `16462` | `http://<address>:16472/mcp` |
-| `nubis-prod` | `production` | `16463` | `http://<address>:16473/mcp` |
+| Cluster | Environment | API server | Flux MCP server | Agent live stream |
+|---|---|---|---|---|
+| `nubis-dev` | `dev` | `16461` | `http://<address>:16471/mcp` | `http://<address>:16481/live` |
+| `nubis-staging` | `staging` | `16462` | `http://<address>:16472/mcp` | `http://<address>:16482/live` |
+| `nubis-prod` | `production` | `16463` | `http://<address>:16473/mcp` | `http://<address>:16483/live` |
 
 The Flux MCP server has no authentication and acts as cluster admin: set
 `API_ADDRESS` to an address that only trusted machines can reach, never a
@@ -45,6 +45,8 @@ public one.
 
 The Flux MCP port maps node port `30090` of the cluster, where
 [k8s-fleet](https://github.com/nubis-weather/k8s-fleet) runs the MCP server.
+The agent live port maps node port `30082`, where a flux-agent deployed in
+`agent-system` serves its live stream; it has no authentication either.
 
 The script first verifies the cosign signature of
 `oci://ghcr.io/nubis-weather/k8s-fleet` at the tag of each cluster's

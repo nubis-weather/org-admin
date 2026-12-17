@@ -8,7 +8,7 @@
 # syncs the cluster from k8s-fleet.
 #
 # Environment:
-#   API_ADDRESS     address the API servers and the MCP ports listen on (default 127.0.0.1)
+#   API_ADDRESS     address the API servers, the MCP and the agent live ports listen on (default 127.0.0.1)
 #   KUBECONFIG_DIR  directory of the kubeconfig files (default $HOME/.kube)
 #   WAIT_TIMEOUT    how long to wait for each FluxInstance to be Ready (default 10m)
 
@@ -23,6 +23,7 @@ readonly fleet_workflows="^https://github\.com/${owner}/k8s-fleet/\.github/workf
 readonly operator_chart='oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator'
 readonly operator_identity='^https://github\.com/controlplaneio-fluxcd/charts/\.github/workflows/release\.yml@refs/tags/v\d+\.\d+\.\d+$'
 readonly mcp_node_port='30090'
+readonly live_node_port='30082'
 
 api_address="${API_ADDRESS:-127.0.0.1}"
 kubeconfig_dir="${KUBECONFIG_DIR:-$HOME/.kube}"
@@ -37,8 +38,8 @@ die() {
   exit 1
 }
 
-# cluster_index prints N of a cluster: its API server listens on 1646N and
-# its MCP node port is mapped to 1647N.
+# cluster_index prints N of a cluster: its API server listens on 1646N, its
+# MCP node port is mapped to 1647N and the agent live node port to 1648N.
 cluster_index() {
   case "$1" in
     nubis-dev) echo 1 ;;
@@ -182,6 +183,10 @@ nodes:
     extraPortMappings:
       - containerPort: ${mcp_node_port}
         hostPort: 1647${n}
+        listenAddress: "${api_address}"
+        protocol: TCP
+      - containerPort: ${live_node_port}
+        hostPort: 1648${n}
         listenAddress: "${api_address}"
         protocol: TCP
 EOF
