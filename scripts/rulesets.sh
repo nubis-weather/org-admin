@@ -8,7 +8,9 @@
 # force pushed nor deleted; and protect-releases on the v* tags, which no one
 # but an admin can create, move or delete. The repository admin role bypasses
 # every rule, so an org admin can still push, force push and reset main, and
-# cut or reset releases.
+# cut or reset releases. In the service repos protect-releases leaves tag
+# creation open: their Release workflow, run by hand, tags the version it
+# publishes, and a tag there releases nothing by itself.
 #
 # Run it locally with gh logged in as an org admin. Every repo must have its
 # checks listed in required_checks: the script stops before changing anything
@@ -76,15 +78,30 @@ branch_rules() {
     ]}'
 }
 
-# tag_rules prints the protect-releases ruleset as JSON.
+# release_by_workflow succeeds for the repos whose Release workflow creates
+# the v* tag: the services and their template.
+release_by_workflow() {
+  case "$1" in
+    nubis | nowcast | forecast | climate | station | satellite | radar | service-template) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# tag_rules prints the protect-releases ruleset of the repo as JSON.
 tag_rules() {
-  jq -n --arg name "${tag_ruleset}" --argjson admin "${admin_role_id}" '{
+  local create=true
+  if release_by_workflow "$1"; then
+    create=false
+  fi
+  jq -n --arg name "${tag_ruleset}" --argjson admin "${admin_role_id}" \
+    --argjson create "${create}" '{
     name: $name,
     target: "tag",
     enforcement: "active",
     conditions: {ref_name: {include: ["refs/tags/v*"], exclude: []}},
     bypass_actors: [{actor_id: $admin, actor_type: "RepositoryRole", bypass_mode: "always"}],
-    rules: [{type: "creation"}, {type: "update"}, {type: "deletion"}]}'
+    rules: ((if $create then [{type: "creation"}] else [] end)
+      + [{type: "update"}, {type: "deletion"}])}'
 }
 
 # apply creates the named ruleset of the repo from the JSON body, or updates
@@ -129,7 +146,7 @@ main() {
 
   for repo in "${repos[@]}"; do
     apply "${repo}" "${branch_ruleset}" "$(branch_rules "${repo}")"
-    apply "${repo}" "${tag_ruleset}" "$(tag_rules)"
+    apply "${repo}" "${tag_ruleset}" "$(tag_rules "${repo}")"
   done
 }
 

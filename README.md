@@ -90,13 +90,16 @@ It creates two rulesets on each repo, or updates them when they exist:
   the pull request must pass the repo's validate checks; `main` cannot be
   force pushed or deleted.
 - `protect-releases`, on the `v*` tags: they cannot be created, moved or
-  deleted. A release tag ships a version, to staging for a service and to
-  production for k8s-apps and k8s-fleet.
+  deleted. A release tag ships a version to production for k8s-apps and
+  k8s-fleet. In the service repos a tag can be created but not moved or
+  deleted: their `Release` workflow, run by hand on `main`, publishes the
+  version to staging and tags it.
 
 The repository admin role bypasses every rule: an org admin can still push to
 `main` directly, force push it and reset it, and cut or reset releases.
-Members, bots and agents with write access go through pull requests and
-cannot release.
+Members, bots and agents with write access go through pull requests. They
+release a service by running its `Release` workflow, and cannot release
+k8s-apps or k8s-fleet.
 
 The checks of each repo are listed in `required_checks` in the script. The
 script stops before changing anything when a repo has none listed, so a new
