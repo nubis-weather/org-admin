@@ -113,14 +113,14 @@ DRY_RUN=1 ./scripts/labels.sh          # print the labels, change nothing
 ```
 
 It creates `cluster/nubis-dev`, `cluster/nubis-staging`,
-`cluster/nubis-prod` and `agent/flux-admin` on each repo, or updates their
-color and description when they exist, and deletes the labels the script
-lists as removed. A Flux agent puts its cluster's label and its own on every
-issue and pull request it opens, which tells the issues of each cluster's
-agent apart from each other and from people's; the routine that opened an
-item is in a hidden marker at the end of its body. A person who adds both
-labels to an issue hands it to that agent. Run it again after creating a
-repo or adding an agent.
+`cluster/nubis-prod` and `agent/flux-bot` on each repo, or updates their
+color and description when they exist, renames the labels the script lists
+as renamed, and deletes the labels it lists as removed. A Flux agent puts
+its cluster's label and its own on every issue and pull request it opens,
+which tells the issues of each cluster's agent apart from each other and
+from people's; the routine that opened an item is in a hidden marker at the
+end of its body. A person who adds both labels to an issue hands it to that
+agent. Run it again after creating a repo or adding an agent.
 
 ## GitHub App
 
