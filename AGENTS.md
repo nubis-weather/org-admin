@@ -48,10 +48,11 @@ The agent live port maps node port `30082`, where a flux-agent deployed in
 The script first verifies the cosign signature of
 `oci://ghcr.io/nubis-weather/k8s-fleet` at the tag of each cluster's
 environment, `dev`, `staging` or `production`, against the k8s-fleet workflow
-that signs it: `push.yaml` on `main` for `dev` and `staging`, `release.yaml`
-on a `vX.Y.Z` tag for `production`. It refuses to go on if one does not match,
-so `nubis-prod` needs a k8s-fleet release first. It pulls the verified digests,
-then for each cluster:
+that signs it on `main`: `push-dev.yaml`, `promote-staging.yaml` or
+`promote-production.yaml`. It refuses to go on if one cannot be verified, so
+`nubis-staging` and `nubis-prod` each need a merged k8s-fleet promotion request
+whose workflow has finished. It pulls the verified digests, then for each
+cluster:
 
 1. creates the single-node kind cluster, unless it exists;
 2. installs the Flux Operator chart as the Helm release `flux-operator` in
@@ -87,16 +88,15 @@ It creates two rulesets on each repo, or updates them when they exist:
   the pull request must pass the repo's validate checks; `main` cannot be
   force pushed or deleted.
 - `protect-releases`, on the `v*` tags: they cannot be moved or deleted, and
-  outside the service repos they cannot be created either. A release tag ships a version to production for k8s-apps and
-  k8s-fleet. In the service repos a tag can be created but not moved or
-  deleted: their `Release` workflow, run by hand on `main`, publishes the
-  version to staging and tags it.
+  outside the service repos they cannot be created either. In the service
+  repos the `Release` workflow, run by hand on `main`, publishes the version to
+  staging and tags it.
 
 The repository admin role bypasses every rule: an org admin can still push to
 `main` directly, force push it and reset it, and cut or reset releases.
-Members, bots and agents with write access go through pull requests. They
-release a service by running its `Release` workflow, and cannot release
-k8s-apps or k8s-fleet.
+Members, bots and agents with write access go through pull requests, a
+promotion of k8s-apps or k8s-fleet included. They release a service by running
+its `Release` workflow, and cannot release k8s-charts.
 
 The checks of each repo are listed in `required_checks` in the script. The
 script stops before changing anything when a repo has none listed, so a new
@@ -119,15 +119,18 @@ as renamed, and deletes the labels it lists as removed. A Flux agent puts
 its cluster's label and its own on every issue and pull request it opens,
 which tells the issues of each cluster's agent apart from each other and
 from people's; the routine that opened an item is in a hidden marker at the
-end of its body. A person who adds both labels to an issue hands it to that
-agent. Run it again after creating a repo or adding an agent.
+end of its body. A promotion request, opened by a workflow, has the labels of
+the agent that reports on it. A person who adds both labels to an issue hands
+it to that agent. Run it again after creating a repo, before the first push to it, or
+adding an agent.
 
 ## GitHub App
 
 The Flux agents authenticate to GitHub as the App
 [`nubis-weather-agent`](https://github.com/apps/nubis-weather-agent), owned
 by the org and installed on all its repositories. One App serves every agent;
-each agent's tool rules decide what it may do.
+each agent's tool rules decide what it may do. The workflows of k8s-apps and
+k8s-fleet open the promotion requests as the same App.
 
 | Repository permission | Access |
 |---|---|
@@ -138,16 +141,18 @@ each agent's tool rules decide what it may do.
 It has no webhook, no organization permissions, and no Workflows or
 Administration permission: it cannot change a workflow, a setting or a
 ruleset. It is not an admin, so its pull requests need an approval and the
-validate checks. It cannot create release tags in k8s-apps, k8s-fleet and
+validate checks. It cannot create `v*` tags in k8s-apps, k8s-fleet and
 k8s-charts; in the service repos it can, so it must leave them to the `Release`
-workflow. It can dispatch
-`Promote`, which moves only `staging`; production still needs a release tag.
+workflow. It can dispatch the promote workflows of k8s-apps and k8s-fleet, which
+promote only the digest pinned on `main`.
 
 GitHub has no API to create an org's App: an org admin creates it once in the
 browser, from the org's settings or through GitHub's App manifest flow, then
-installs it on all repositories. Its private key is kept outside the org; the
-agents read it from a Secret in Flux's GitHub App format
-(`githubAppID`, `githubAppInstallationOwner`, `githubAppPrivateKey`).
+installs it on all repositories. The agents read its private key from a Secret
+in Flux's GitHub App format (`githubAppID`, `githubAppInstallationOwner`,
+`githubAppPrivateKey`). The workflows read it from the repository secrets
+`AGENT_APP_CLIENT_ID` and `AGENT_APP_PRIVATE_KEY` of k8s-apps and k8s-fleet: set
+both on a recreated repo before the first push to it.
 
 ## interactions
 

@@ -50,12 +50,14 @@ cluster_index() {
 }
 
 # tag_identity prints the certificate identity, a regular expression, of
-# the workflow that signs the fleet artifact at a tag: releases sign
-# production, pushes to main sign every other tag.
+# the workflow that signs the fleet artifact for a tag. The cluster that
+# follows the tag accepts no other.
 tag_identity() {
   case "$1" in
-    production) echo "${fleet_workflows}/release\.yaml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+\$" ;;
-    *) echo "${fleet_workflows}/push\.yaml@refs/heads/main\$" ;;
+    dev) echo "${fleet_workflows}/push-dev\.yaml@refs/heads/main\$" ;;
+    staging) echo "${fleet_workflows}/promote-staging\.yaml@refs/heads/main\$" ;;
+    production) echo "${fleet_workflows}/promote-production\.yaml@refs/heads/main\$" ;;
+    *) return 1 ;;
   esac
 }
 
@@ -109,9 +111,10 @@ export DOCKER_CONFIG="${tmp_dir}"
 export HELM_REGISTRY_CONFIG="${tmp_dir}/config.json"
 
 # fetch_fleet verifies the signature of the fleet artifact at a tag and
-# pulls the verified digest into the fleet directory of that tag. It stops
-# the script if the signature does not match the k8s-fleet workflow that
-# signs the tag.
+# pulls the verified digest into the fleet directory of that tag. A digest
+# carries the signatures of several workflows: one signature by the tag's
+# workflow is enough. It stops the script if there is none, or if the registry
+# cannot be read.
 fleet_dir=''
 fleet_digest=''
 fetch_fleet() {
@@ -123,7 +126,7 @@ fetch_fleet() {
     --certificate-oidc-issuer "${fleet_issuer}" \
     --certificate-identity-regexp "$(tag_identity "${fleet_tag}")" 2>"${tmp_dir}/cosign.log")"; then
     cat "${tmp_dir}/cosign.log" >&2
-    die "signature verification of ${fleet_repo}:${fleet_tag} failed, refusing to bootstrap"
+    die "cannot verify the signature of ${fleet_repo}:${fleet_tag}, refusing to bootstrap"
   fi
   digests="$(jq -r '.[].critical.image."docker-manifest-digest"' <<<"${verified}" | sort -u)"
   if [[ ! "${digests}" =~ ^sha256:[0-9a-f]{64}$ ]]; then

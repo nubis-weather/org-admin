@@ -8,8 +8,9 @@
 # listed as renamed and deletes the labels listed as removed. A Flux agent
 # puts its cluster's label and its own on every issue and pull request it
 # opens, so each cluster's agent's issues are told apart from each other's and
-# from people's. The routine that opened an item is in its title and in a
-# marker at the end of its body.
+# from people's. A promotion request, opened by a workflow, has the labels of
+# the agent that reports on it. The routine that opened an item is in its title
+# and in a marker at the end of its body.
 #
 # Run it locally with gh logged in as an org admin.
 #
