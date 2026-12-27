@@ -43,7 +43,7 @@ die() {
 required_checks() {
   case "$1" in
     k8s-apps | k8s-fleet)
-      printf '%s\n' 'actions / validate' 'manifests / validate' 'promotion / validate' ;;
+      printf '%s\n' 'lint / validate' 'promotion / validate' ;;
     k8s-charts) printf '%s\n' 'actions / validate' 'chart / validate' ;;
     nubis | nowcast | forecast | climate | station | satellite | radar | service-template)
       printf '%s\n' 'actions / validate' 'image / validate' ;;
