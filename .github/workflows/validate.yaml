@@ -7,9 +7,14 @@ on:
 
 permissions: {}
 
+# A newer push to a pull request cancels the run of the one before.
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   actions:
-    uses: nubis-weather/.github/.github/workflows/validate.yaml@0b00a61806a39df3c088bd41b042e0747a180f0b # v6.2.0
+    uses: nubis-weather/.github/.github/workflows/validate.yaml@9afb3eff82642d9497955036feda2ecec08f9110 # v6.3.0
     permissions:
       contents: read
     with:
@@ -17,6 +22,7 @@ jobs:
 
   scripts:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
