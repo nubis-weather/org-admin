@@ -45,6 +45,7 @@ required_checks() {
     k8s-apps | k8s-fleet)
       printf '%s\n' 'lint / validate' 'promotion / validate' ;;
     k8s-charts) printf '%s\n' 'actions / validate' 'chart / validate' ;;
+    k8s-policies) printf '%s\n' 'actions / validate' 'documents' ;;
     nubis | nowcast | forecast | climate | station | satellite | radar | service-template)
       printf '%s\n' 'actions / validate' 'image / validate' ;;
     .github) printf '%s\n' 'lint / validate' ;;
